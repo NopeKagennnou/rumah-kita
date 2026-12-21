@@ -1,38 +1,28 @@
-# Contributing to Rumah Kita
+# Kontribusi
 
-Thank you for your interest in contributing to **Rumah Kita**! We welcome contributions from developers, smart-home enthusiasts, and community organizers around the world.
+Gunakan [Issues](https://github.com/NopeKagennnou/rumah-kita/issues) untuk melaporkan bug atau mengusulkan perubahan. Untuk masalah yang menyangkut data pribadi, ikuti [panduan keamanan](SECURITY.md).
 
-## Code of Conduct
+## Menyiapkan perubahan
 
-This project and everyone participating in it is governed by our [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
+Gunakan Node.js 18 atau lebih baru dan buat branch dari `main`. Jalankan `npm run dev` untuk mencoba perubahan di [server lokal](http://127.0.0.1:3080).
 
-## Getting Started
+- Tampilan web dan desktop memakai berkas yang sama di `public/`.
+- Rute HTTP ada di `src/server/index.js`.
+- Perhitungan dan penyimpanan data ada di `src/core/household-store.js`.
+- Tes ada di `tests/`. Gunakan data buatan dan berkas sementara.
 
-1. **Fork & Clone the Repository**
-   ```bash
-   git clone https://github.com/NopeKagennnou/rumah-kita.git
-   cd rumah-kita
-   ```
-2. **Run the Automated Test Suite**
-   ```bash
-   npm test
-   ```
-3. **Run the Syntax & Privacy Guard Audit**
-   ```bash
-   npm run lint
-   npm run security:scan
-   ```
-4. **Start the Development Server**
-   ```bash
-   npm run dev
-   ```
+## Sebelum mengirim pull request
 
-## Privacy & Anti-Leak Requirements for Pull Requests
+```sh
+npm test
+npm run lint
+git diff --cached
+```
 
-Every Pull Request is automatically verified by our GitHub Actions CI pipeline:
-- **Never commit** `.env` files, personal SQLite/JSON databases, or local device paths.
-- Ensure `npm run security:scan` and `npm test` pass with zero warnings before submitting your PR.
+GitHub Actions juga membuka halaman dengan Chrome pada dua lebar layar. Untuk menjalankan tes ini secara lokal, atur `CHROME_BIN` ke lokasi program Chrome sebelum menjalankan `npm test`.
 
-## License
+Periksa perubahan yang akan dikirim, terutama isi tangkapan layar, log, berkas JSON, dan konfigurasi. Pemeriksaan pola sensitif sudah termasuk dalam lint dan bisa dijalankan sendiri lewat `npm run security:scan`.
 
-By contributing to **Rumah Kita**, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+Jelaskan masalah yang diperbaiki dan cara mengujinya. Untuk perubahan tampilan, cek juga layar sempit dan navigasi dengan papan ketik.
+
+Kontribusi mengikuti [kode etik](CODE_OF_CONDUCT.md) dan [lisensi MIT](LICENSE).

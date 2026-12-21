@@ -1,14 +1,3 @@
-/**
- * Rumah Kita — Privacy Guard & Anti-Leak Security Engine
- *
- * Ensures that no personal device paths, API keys, tokens, MAC addresses,
- * private IP configurations, or personal credentials are ever leaked into
- * exported files, logs, or Git commits.
- *
- * @module core/privacy-sanitizer
- * @license MIT
- */
-
 const SENSITIVE_PATTERNS = [
   {
     name: 'WINDOWS_USER_PATH',
@@ -76,10 +65,10 @@ export function auditStringPrivacy(input) {
 }
 
 /**
- * Sanitizes a string by redacting any sensitive device paths, tokens, or secrets.
+ * Redact device paths and tokens matched by the configured patterns.
  *
  * @param {string} input - Raw string
- * @returns {string} Sanitized string safe for public sharing
+ * @returns {string} String with recognized patterns redacted
  */
 export function sanitizeString(input) {
   if (typeof input !== 'string' || !input) {
@@ -94,7 +83,7 @@ export function sanitizeString(input) {
 }
 
 /**
- * Recursively sanitizes an object or array to remove any device-identifying metadata.
+ * Redact matching strings and values under credential-like keys.
  *
  * @param {any} data - Object, Array, or primitive to sanitize
  * @returns {any} Deeply sanitized clone

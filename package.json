@@ -1,17 +1,12 @@
 {
   "name": "rumah-kita",
   "version": "1.2.0",
-  "description": "Privacy-First Open-Source Household, Smart Home & Community (RT/RW) Management Platform for Desktop & Web",
+  "description": "Buku kas, daftar tugas, stok barang, dan perkiraan pemakaian listrik untuk rumah tangga.",
   "keywords": [
     "rumah-kita",
-    "household-management",
-    "smart-home",
-    "community-management",
-    "rt-rw",
-    "family-finance",
+    "buku-kas",
+    "rumah-tangga",
     "electron",
-    "open-source",
-    "privacy-first",
     "indonesia"
   ],
   "homepage": "https://github.com/NopeKagennnou/rumah-kita#readme",

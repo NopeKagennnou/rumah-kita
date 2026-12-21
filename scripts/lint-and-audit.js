@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Rumah Kita — Zero-Dependency Syntax, Structure & Security Linter
- *
- * Verifies that all JavaScript modules parse cleanly, required Open-Source
- * governance files (LICENSE, README.md, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md)
- * exist and are non-empty, and runs the Privacy Guard check.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -27,11 +19,11 @@ const REQUIRED_GOVERNANCE_FILES = [
   '.env.example'
 ];
 
-console.log('[Lint & Audit] Checking Open-Source Governance files...');
+console.log('Checking project files');
 for (const reqFile of REQUIRED_GOVERNANCE_FILES) {
   const full = path.join(ROOT_DIR, reqFile);
   if (!fs.existsSync(full) || fs.statSync(full).size === 0) {
-    console.error(`[Lint & Audit] ERROR: Missing or empty required file: ${reqFile}`);
+    console.error(`Missing or empty file: ${reqFile}`);
     process.exit(1);
   }
 }
@@ -50,14 +42,11 @@ function collectJsFiles(dir, out = []) {
 }
 
 const jsFiles = collectJsFiles(ROOT_DIR);
-console.log(`[Lint & Audit] Verifying syntax of ${jsFiles.length} JavaScript files...`);
+console.log(`Checking ${jsFiles.length} JavaScript files`);
 for (const jsFile of jsFiles) {
   execFileSync(process.execPath, ['--check', jsFile], { stdio: 'inherit' });
 }
 
-console.log('[Lint & Audit] Running Privacy Guard scan...');
 execFileSync(process.execPath, [path.join(ROOT_DIR, 'scripts', 'privacy-guard.js')], {
   stdio: 'inherit'
 });
-
-console.log('[Lint & Audit] ALL CHECKS PASSED SUCCESSFULLY.');

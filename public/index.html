@@ -1,211 +1,161 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rumah Kita — Smart Home, Keuangan Keluarga & Komunitas RT/RW</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rumah Kita</title>
+  <link rel="icon" href="/atap.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Navigation Bar -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title-row">
-            <h1 id="householdName">Rumah Kita</h1>
-            <span class="badge badge-oss">MIT Open Source v1.2.0</span>
-          </div>
-          <p class="brand-subtitle" id="communityUnit">Platform Manajemen Rumah Tangga, Smart Home &amp; Lingkungan RT/RW</p>
-        </div>
-      </div>
-
-      <div class="topbar-actions">
-        <div class="privacy-pill" id="privacyBadge" title="Seluruh data tersimpan secara lokal tanpa bocor ke pihak ketiga">
-          <span class="status-dot"></span>
-          <span>Privacy Guard: Anti-Leak Aktif</span>
-        </div>
-        <button class="btn btn-secondary" id="exportSanitizedBtn" type="button">
-          Ekspor Data Aman (Sanitized JSON)
-        </button>
-      </div>
-    </header>
-
-    <div id="requestError" class="request-error" role="alert" hidden>
-      <span id="errorMessage"></span>
-      <button id="dismissError" class="btn-mini" type="button">Tutup</button>
+  <header>
+    <div class="wrap masthead">
+      <a class="brand" href="#kas"><img src="/atap.svg" width="38" height="38" alt="">Rumah Kita</a>
+      <nav aria-label="Bagian catatan">
+        <a href="#kas">Kas</a>
+        <a href="#tugas">Tugas</a>
+        <a href="#stok">Stok</a>
+        <a href="#listrik">Listrik</a>
+      </nav>
+      <button id="exportSanitizedBtn" class="export" type="button" disabled>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+        </svg>
+        Ekspor JSON
+      </button>
     </div>
+  </header>
 
-    <!-- KPI Summary Row -->
-    <section class="kpi-grid" aria-label="Ringkasan Metrik Utama">
-      <article class="kpi-card kpi-finance">
-        <div class="kpi-header">
-          <span class="kpi-label">Saldo Kas Rumah &amp; Keluarga</span>
-          <span class="kpi-tag" id="savingsRateTag">Hemat 0%</span>
-        </div>
-        <div class="kpi-value" id="kpiBalance">Rp 0</div>
-        <div class="kpi-sub">
-          <span>Masuk: <strong id="kpiIncome">Rp 0</strong></span>
-          <span>Keluar: <strong id="kpiExpense">Rp 0</strong></span>
-        </div>
-      </article>
-
-      <article class="kpi-card kpi-energy">
-        <div class="kpi-header">
-          <span class="kpi-label">Beban Smart Home &amp; IoT</span>
-          <span class="kpi-tag" id="activeDevicesTag">0/0 Aktif</span>
-        </div>
-        <div class="kpi-value" id="kpiWatts">0 W</div>
-        <div class="kpi-sub">
-          <span>Estimasi: <strong id="kpiMonthlyKwh">0 kWh/bln</strong></span>
-          <span>~<strong id="kpiElectricityCost">Rp 0</strong></span>
-        </div>
-      </article>
-
-      <article class="kpi-card kpi-inventory">
-        <div class="kpi-header">
-          <span class="kpi-label">Inventaris &amp; Logistik Dapur</span>
-          <span class="kpi-tag" id="lowStockTag">Stok Aman</span>
-        </div>
-        <div class="kpi-value" id="kpiInventoryCount">0 Item</div>
-        <div class="kpi-sub" id="kpiLowStockList">Semua kebutuhan pokok mencukupi</div>
-      </article>
-
-      <article class="kpi-card kpi-tasks">
-        <div class="kpi-header">
-          <span class="kpi-label">Agenda Keluarga &amp; Warga</span>
-          <span class="kpi-tag" id="completedTasksTag">0 Selesai</span>
-        </div>
-        <div class="kpi-value" id="kpiPendingTasks">0 Aktif</div>
-        <div class="kpi-sub">Jadwal pemeliharaan rumah &amp; gotong royong</div>
-      </article>
-    </section>
-
-    <!-- Main Content Grid -->
-    <main class="main-grid">
-      <!-- Left Column: Finance & Smart Home -->
-      <div class="column">
-        <!-- Finance Panel -->
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Keuangan &amp; Anggaran Rumah Tangga</h2>
-              <p>Pencatatan kas masuk/keluar transparan dan bebas pelacakan</p>
-            </div>
-          </div>
-
-          <form id="transactionForm" class="inline-form">
-            <input type="text" id="trxTitle" placeholder="Keterangan transaksi (mis. Belanja Sayur / Iuran RT)" required />
-            <select id="trxCategory">
-              <option value="Groceries">Kebutuhan Dapur</option>
-              <option value="Utilities">Listrik, Air &amp; Internet</option>
-              <option value="Community">Kas Lingkungan RT/RW</option>
-              <option value="Maintenance">Perawatan Rumah</option>
-              <option value="Income">Pemasukan / Kas Masuk</option>
-            </select>
-            <input type="number" id="trxAmount" placeholder="Nominal (mis. -150000 atau 500000)" required />
-            <input type="text" id="trxMember" placeholder="Penanggung Jawab" value="Anggota Rumah" />
-            <button type="submit" class="btn btn-primary">+ Catat Transaksi</button>
-          </form>
-
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Tanggal</th>
-                  <th>Keterangan</th>
-                  <th>Kategori</th>
-                  <th>Oleh</th>
-                  <th class="text-right">Nominal (IDR)</th>
-                </tr>
-              </thead>
-              <tbody id="transactionsTableBody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- Smart Home IoT Panel -->
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Kontrol Perangkat Smart Home &amp; Energi</h2>
-              <p>Monitoring konsumsi daya real-time per ruangan</p>
-            </div>
-          </div>
-          <div class="device-grid" id="devicesContainer"></div>
-        </section>
-      </div>
-
-      <!-- Right Column: Inventory, Tasks & Privacy Scanner -->
-      <div class="column">
-        <!-- Inventory Panel -->
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Stok Pangan &amp; Inventaris Rumah</h2>
-              <p>Pantau ketersediaan logistik harian &amp; peringatan stok menipis</p>
-            </div>
-          </div>
-          <div class="inventory-list" id="inventoryContainer"></div>
-        </section>
-
-        <!-- Community & Family Tasks Panel -->
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Agenda Gotong Royong &amp; Tugas Rumah</h2>
-              <p>Koordinasi tugas anggota rumah dan kegiatan warga</p>
-            </div>
-          </div>
-
-          <form id="taskForm" class="inline-form task-form">
-            <input type="text" id="taskTitle" placeholder="Tambah agenda atau tugas baru..." required />
-            <input type="text" id="taskAssignee" placeholder="PIC / Warga" value="Semua Anggota" />
-            <select id="taskPriority">
-              <option value="High">Prioritas Tinggi</option>
-              <option value="Medium" selected>Prioritas Sedang</option>
-              <option value="Low">Prioritas Rendah</option>
-            </select>
-            <button type="submit" class="btn btn-primary">+ Tambah</button>
-          </form>
-
-          <div class="task-list" id="tasksContainer"></div>
-        </section>
-
-        <!-- Anti-Leak & Privacy Guard Inspector -->
-        <section class="panel panel-security">
-          <div class="panel-header">
-            <div>
-              <h2>Privacy Guard &amp; Anti-Leak Scanner</h2>
-              <p>Uji teks atau konfigurasi agar tidak membocorkan path device lokal atau API Key ke publik</p>
-            </div>
-          </div>
-          <div class="security-box">
-            <textarea
-              id="privacyTestInput"
-              rows="2"
-              placeholder="Tempel teks/log untuk diuji (contoh: C:\Users\username\AppData\Local\Programs\Rumah Kita atau sk-proj-12345)..."
-            ></textarea>
-            <div class="security-actions">
-              <button type="button" class="btn btn-secondary" id="runPrivacyScanBtn">Periksa Kebocoran Data</button>
-              <span id="privacyScanResult" class="scan-status">Siap memindai.</span>
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
-
-    <footer class="footer">
-      <span><strong>Rumah Kita v1.2.0</strong> — Open-Source Project under MIT License</span>
-      <span>100% Local-First Architecture &bull; Zero Device Data Leakage &bull; <a href="https://github.com/NopeKagennnou/rumah-kita" target="_blank" rel="noopener noreferrer">GitHub Repository</a></span>
-    </footer>
+  <div id="requestError" role="alert" hidden>
+    <span id="errorMessage"></span>
+    <button id="dismissError" type="button">Tutup</button>
   </div>
 
+  <main class="wrap">
+    <noscript>Aktifkan JavaScript untuk membuka catatan rumah.</noscript>
+    <section id="kas" class="balance" aria-labelledby="balanceTitle">
+      <div>
+        <h1 id="balanceTitle">Saldo kas</h1>
+        <p id="kpiBalance" aria-live="polite">Memuat…</p>
+        <dl class="totals">
+          <div><dt>Pemasukan</dt><dd id="kpiIncome" class="income">—</dd></div>
+          <div><dt>Pengeluaran</dt><dd id="kpiExpense" class="expense">—</dd></div>
+          <div><dt>Sisa pemasukan</dt><dd id="savingsRateTag">—</dd></div>
+        </dl>
+      </div>
+      <img src="/teras.svg" alt="" width="460" height="200">
+    </section>
+
+    <div class="columns">
+      <section class="ledger" aria-labelledby="ledgerTitle">
+        <div class="heading">
+          <h2 id="ledgerTitle">Buku kas</h2>
+          <button type="button" id="openTransaction" class="primary" aria-haspopup="dialog">
+            <span aria-hidden="true">+</span> Catat transaksi
+          </button>
+        </div>
+        <table aria-labelledby="ledgerTitle">
+          <thead>
+            <tr><th scope="col">Tanggal</th><th scope="col">Keterangan</th><th scope="col">Jumlah</th></tr>
+          </thead>
+          <tbody id="transactionsTableBody"></tbody>
+        </table>
+        <button type="button" class="link" id="moreTransactions" hidden>Tampilkan semua</button>
+      </section>
+
+      <section id="tugas" aria-labelledby="taskTitleLabel">
+        <div class="heading">
+          <h2 id="taskTitleLabel">Tugas</h2>
+          <button type="button" id="openTask" class="link" aria-haspopup="dialog">
+            <span aria-hidden="true">+</span> Tambah tugas
+          </button>
+        </div>
+        <p id="taskCount" class="note"></p>
+        <ul id="tasksContainer"></ul>
+      </section>
+
+      <section id="stok" aria-labelledby="stockTitle">
+        <h2 id="stockTitle">Stok rumah</h2>
+        <p id="stockCount" class="note"></p>
+        <ul id="inventoryContainer"></ul>
+      </section>
+
+      <section id="listrik" aria-labelledby="powerTitle">
+        <div class="heading">
+          <h2 id="powerTitle">Listrik</h2>
+          <strong id="kpiWatts"></strong>
+        </div>
+        <p id="activeDevicesTag" class="note"></p>
+        <ul id="devicesContainer"></ul>
+        <details>
+          <summary id="energyEstimate">Perkiraan biaya listrik</summary>
+          <p>Perkiraan 30 hari memakai daya dan jam pemakaian harian semua alat, dengan tarif contoh Rp1.444,70 per kWh. Sakelar hanya mengubah total daya pada catatan ini. Alat di rumah tidak terhubung.</p>
+        </details>
+      </section>
+    </div>
+
+    <details class="privacy">
+      <summary>Periksa teks sebelum dibagikan</summary>
+      <p id="scanHint">Pemeriksa mencari pola seperti token, alamat perangkat, dan lokasi berkas. Teks asli tidak berubah. Hindari memasukkan sandi atau kunci asli.</p>
+      <label for="privacyTestInput">Teks yang ingin diperiksa</label>
+      <textarea id="privacyTestInput" rows="3" aria-describedby="scanHint" spellcheck="false"></textarea>
+      <button id="runPrivacyScanBtn" type="button">Periksa teks</button>
+      <p id="privacyScanResult" role="status"></p>
+    </details>
+  </main>
+  <footer class="wrap">
+    <span id="householdName"></span>
+    <a href="https://github.com/NopeKagennnou/rumah-kita" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+
+  <dialog id="transactionDialog" aria-labelledby="transactionHeading">
+    <form id="transactionForm">
+      <h2 id="transactionHeading">Catat transaksi</h2>
+      <label>Keterangan<input id="trxTitle" required autofocus placeholder="Misalnya, belanja sayur"></label>
+      <div class="pair">
+        <label>Jenis<select id="trxKind">
+          <option value="out">Pengeluaran</option>
+          <option value="in">Pemasukan</option>
+        </select></label>
+        <label>Jumlah (Rp)<input id="trxAmount" type="number" min="1" step="1" inputmode="numeric" required></label>
+      </div>
+      <label id="categoryLabel">Kategori<select id="trxCategory">
+        <option value="Groceries">Belanja</option>
+        <option value="Utilities">Tagihan</option>
+        <option value="Community">Iuran</option>
+        <option value="Maintenance">Perawatan</option>
+        <option value="General">Lainnya</option>
+      </select></label>
+      <label>Dicatat oleh<input id="trxMember" placeholder="Nama anggota rumah"></label>
+      <p id="transactionError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="cancelTransaction">Batal</button>
+        <button type="submit" class="primary">Simpan transaksi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="taskDialog" aria-labelledby="taskHeading">
+    <form id="taskForm">
+      <h2 id="taskHeading">Tambah tugas</h2>
+      <label>Tugas<input id="taskTitle" required autofocus placeholder="Misalnya, ganti galon"></label>
+      <label>Penanggung jawab<input id="taskAssignee" placeholder="Siapa saja"></label>
+      <div class="pair">
+        <label>Prioritas<select id="taskPriority">
+          <option value="High">Tinggi</option>
+          <option value="Medium" selected>Sedang</option>
+          <option value="Low">Rendah</option>
+        </select></label>
+        <label>Tenggat<input type="date" id="taskDueDate"></label>
+      </div>
+      <p class="note">Kosongkan tenggat untuk tugas hari ini.</p>
+      <p id="taskError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="cancelTask">Batal</button>
+        <button type="submit" class="primary">Simpan tugas</button>
+      </div>
+    </form>
+  </dialog>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

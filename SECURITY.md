@@ -1,26 +1,19 @@
-# Security & Privacy Policy (Zero-Leak Architecture)
+# Keamanan dan privasi
 
-## Supported Versions
+## Batas akses
 
-| Version | Supported          | Privacy Guard |
-| ------- | ------------------ | ------------- |
-| 1.2.x   | :white_check_mark: | Active        |
-| 1.1.x   | :white_check_mark: | Active        |
-| < 1.0   | :x:                | N/A           |
+Server web mendengarkan di `127.0.0.1` secara bawaan. Siapa pun yang bisa menjangkau API dapat membaca dan mengubah catatan tanpa login. Gunakan server di komputer sendiri dan jangan buka port ke internet.
 
-## Privacy-First & Anti-Leak Guarantee
+## Data yang tersimpan
 
-**Rumah Kita** is architected from the ground up with a **Strict Local-First, Zero-Telemetry** security model:
+Rumah Kita menyimpan catatan dalam JSON tanpa enkripsi. Batasi akses ke berkas data, cadangan, dan hasil ekspor. Folder `data/` diabaikan oleh Git. Jika memakai `DATA_FILE` di lokasi lain, periksa sendiri apakah berkas itu ikut terlacak.
 
-1. **Zero Device Path Leakage**: Built-in `privacy-sanitizer.js` and CI/CD `privacy-guard.js` automatically detect and redact any local operating system paths (such as Windows `AppData\Local\Programs` paths or Unix `$HOME` paths) before data export or repository commits.
-2. **Zero Credential Exposure**: API keys (`sk-...`, `sk-ant-...`), GitHub Personal Access Tokens (`ghp_...`), JWTs, and MAC addresses are automatically stripped from exported state snapshots and blocked by `.gitignore` and GitHub Actions CI.
-3. **Isolated Local Storage**: When running as a desktop or web application, user databases are stored strictly inside isolated local directories excluded from version control.
+Penyaring di [privacy-sanitizer.js](src/core/privacy-sanitizer.js) mengenali beberapa pola lokasi berkas, kunci API, token, dan alamat MAC. Pemeriksa teks hanya memberi tahu pola yang ditemukan. Nama, alamat, rincian transaksi, dan rahasia dengan format lain bisa tetap terbaca.
 
-## Reporting a Vulnerability
+## Melaporkan masalah
 
-If you discover a security or privacy issue in **Rumah Kita**, please report it responsibly:
+Versi yang didukung mencakup 1.1.x dan 1.2.x. Sertakan versi aplikasi, sistem operasi, dan langkah untuk mengulangi masalah dengan data contoh.
 
-- Open a **Private Security Advisory** on the [GitHub Security tab](https://github.com/NopeKagennnou/rumah-kita/security/advisories), or
-- Submit an issue with the `security` label if it does not expose sensitive exploit details.
+Gunakan [pelaporan privat GitHub](https://github.com/NopeKagennnou/rumah-kita/security/advisories) jika tersedia. Jika perlu menghubungi pengelola lewat issue publik, cukup minta jalur kontak privat. Jangan unggah data rumah tangga, token, atau rincian yang bisa disalahgunakan.
 
-We review all security reports within 48 hours and release patched versions promptly.
+Pengelola meninjau laporan keamanan dalam 48 jam.

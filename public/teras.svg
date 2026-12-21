@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 200" fill="none">
+  <defs>
+    <pattern id="tiles" width="12" height="8" patternUnits="userSpaceOnUse" patternTransform="skewX(-31)">
+      <rect width="12" height="8" fill="#bc5936"/>
+      <path d="M0 1H12M3 1V8M9 1V8" stroke="#f4b98a" stroke-width="1.2"/>
+      <path d="M0 7H12" stroke="#963e26"/>
+    </pattern>
+    <pattern id="shutter" width="9" height="5" patternUnits="userSpaceOnUse">
+      <rect width="9" height="5" fill="#235548"/>
+      <path d="M0 1H9" stroke="#66917a"/>
+    </pattern>
+    <g id="window">
+      <path fill="#1c453d" d="M0 0h40v44H0z"/>
+      <path fill="#f2c582" d="M4 4h32v36H4z"/>
+      <path d="M20 2v39M2 18h35M2 29h35" stroke="#244e40" stroke-width="2"/>
+      <path fill="url(#shutter)" d="M-12 0h10v44h-10zM42 0h10v44H42z"/>
+      <path d="M-3 45h46" stroke="#a77049" stroke-width="3"/>
+    </g>
+    <g id="shrub">
+      <path fill="#42785a" d="M0 0Q-32-16-21-26Q-9-31-4-8Q-13-46 2-42Q10-41 3-11Q12-34 22-29Q34-18 0 0"/>
+      <path stroke="#c3cf96" d="M0 0 1-34M0-3l-16-16M2-3l15-18"/>
+    </g>
+    <g id="pot">
+      <use href="#shrub" transform="translate(0 -13) scale(.64)"/>
+      <path d="M-10-15h20L7 0H-7z" fill="#b55835"/>
+      <path d="M-11-14h22" stroke="#823c26" stroke-width="3"/>
+    </g>
+    <g id="palm">
+      <path d="M-12 97Q4 52 0 0" stroke="#73563e" stroke-width="5"/>
+      <path d="M0 0Q-17-36-46-10Q-17-17 0 0Q-36-13-41 21Q-21 3 0 0Q-23 10-11 38Q-9 15 0 0Q16 5 27 34Q29 5 0 0Q24-10 44 7Q34-20 0 0Q28-29 39-19Q16-39 0 0Q4-28-19-35Q-6-18 0 0" fill="#214f40"/>
+    </g>
+  </defs>
+  <circle cx="304" cy="70" r="49" fill="#edb766"/>
+  <path fill="#d8dfc7" d="M13 152q21-39 52-37c43 4 58-50 103-44s68 70 114 52 99-49 168 31v28H13"/>
+  <path d="M78 56q6-3 11 3 1-7 10-8m10-16q5-2 9 2 3-6 9-6m74 2q7-3 12 3 4-8 12-7" stroke="#2b5649" stroke-width="1.7"/>
+  <use href="#palm" transform="translate(130 64) scale(.78)"/>
+  <use href="#palm" transform="translate(362 44) scale(1.12)"/>
+  <use href="#palm" transform="translate(397 89) scale(-.84 .84)"/>
+  <path fill="#81a47b" d="M35 175q-10-42 26-37-6-33 25-27 13-18 31 5l34 42 149-24q20-32 48-16 11-16 30 1 32-13 34 17 23 0 21 39"/>
+  <path fill="#f8e2b8" d="M113 100h180v77H113z"/>
+  <path fill="#c6aa78" d="M293 100h49v77h-49z"/>
+  <path fill="#754830" d="M113 102h229v13l-49 6-180-8z"/>
+  <path d="M95 105l58-49h135l71 49z" fill="url(#tiles)"/>
+  <path d="m288 56 71 49h-53z" fill="#94432c"/>
+  <path d="M149 56h143M95 105h264" stroke="#703a27" stroke-width="4" stroke-linecap="round"/>
+  <use href="#window" x="139" y="121"/>
+  <path fill="url(#shutter)" d="M309 122h24v37h-24z"/>
+  <path d="M321 121v40" stroke="#1f493e" stroke-width="2"/>
+  <path fill="#efc98c" d="M205 177V97l42-39 44 39v80z"/>
+  <path fill="#fff0cb" d="m194 103 53-49 54 49z"/>
+  <path d="m189 104 58-53 59 53" stroke="#b75231" stroke-width="10"/>
+  <path d="m189 107 58-53 59 53M194 105h108" stroke="#693e2d" stroke-width="3"/>
+  <path d="M236 89h22m-18-6h14m-10-6h6" stroke="#4b6b51" stroke-width="3"/>
+  <path fill="#245646" d="M228 117h38v60h-38z"/>
+  <path d="M247 117v59M232 122h30v24h-30z" stroke="#b8c293" stroke-width="2"/>
+  <circle cx="252" cy="155" r="2" fill="#f3d295"/>
+  <path d="M205 106v70m85-70v70" stroke="#fff2d2" stroke-width="8"/>
+  <path d="M205 106v70m85-70v70" stroke="#593a28" stroke-width="1.5"/>
+  <path d="M105 178h244m-151 4h98" stroke="#9a6c48" stroke-width="5"/>
+  <use href="#pot" x="214" y="175"/>
+  <use href="#pot" x="280" y="175"/>
+  <use href="#shrub" transform="translate(89 179) scale(1.5)"/>
+  <use href="#shrub" transform="translate(58 179) scale(.75)"/>
+  <use href="#shrub" x="110" y="179"/>
+  <use href="#shrub" transform="translate(390 178) scale(1.25)"/>
+  <use href="#shrub" x="418" y="180"/>
+  <path d="M21 181h167m118 0h140M88 187h52m187 0h68m-202 0h102m-76 5h47" stroke="#567559" stroke-width="2" stroke-linecap="round"/>
+  <g stroke="#1e493c" stroke-width="2">
+    <circle cx="315" cy="166" r="14" fill="#fbf9f1" fill-opacity=".5"/>
+    <circle cx="360" cy="166" r="14" fill="#fbf9f1" fill-opacity=".5"/>
+    <path d="m315 166 14-17 8 17h-22m22 0 15-19-23 2m31 17-11-27h8m-28 10-3-7m-6 0h12" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+  <path d="M354 145h14l-3 8h-9z" fill="#ba582f"/>
+</svg>

@@ -1,37 +1,19 @@
-/**
- * Rumah Kita — Electron Desktop Application Main Process
- *
- * Wraps the Rumah Kita local-first server inside a native cross-platform
- * desktop window (Windows, macOS, Linux) with strict context isolation,
- * sandbox protection, and automatic local port binding.
- *
- * @module main/electron-main
- * @license MIT
- */
-
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { HouseholdStore } from '../core/household-store.js';
 import { createRumahKitaServer } from '../server/index.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 async function bootstrapDesktopApp() {
   let electron;
   try {
     electron = await import('electron');
   } catch {
-    console.log(
-      '[Rumah Kita] Electron binary not detected in current environment. Falling back to Web Server mode...'
-    );
-    await import('../server/index.js');
+    console.error('Electron tidak tersedia. Jalankan npm start untuk membuka versi web.');
+    process.exitCode = 1;
     return;
   }
 
   const { app, BrowserWindow, shell } = electron.default || electron;
 
-  // Store user data strictly inside isolated OS userData folder (never inside repo)
   const userDataPath = app.getPath('userData');
   const dbFilePath = path.join(userDataPath, 'rumah-kita-store.json');
 
@@ -50,8 +32,8 @@ async function bootstrapDesktopApp() {
       height: 840,
       minWidth: 960,
       minHeight: 640,
-      title: 'Rumah Kita — Smart Home & Household Platform',
-      backgroundColor: '#0b1120',
+      title: 'Rumah Kita',
+      backgroundColor: '#fcfbf6',
       autoHideMenuBar: true,
       webPreferences: {
         contextIsolation: true,

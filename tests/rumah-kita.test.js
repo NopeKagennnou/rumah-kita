@@ -1,19 +1,10 @@
-/**
- * Rumah Kita — Automated Unit & Integration Test Suite
- *
- * Tests:
- *  1. Privacy Guard & Anti-Leak Sanitizer (Windows paths, Unix paths, API keys, tokens)
- *  2. HouseholdStore Core Engine (Finance, Smart Home Energy, Inventory, Tasks)
- *  3. HTTP REST API Server Endpoints & Static UI Delivery
- */
-
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { auditStringPrivacy, sanitizeString, sanitizeObject } from '../src/core/privacy-sanitizer.js';
 import { HouseholdStore } from '../src/core/household-store.js';
 import { createRumahKitaServer } from '../src/server/index.js';
 
-test('Privacy Guard detects and redacts Windows AppData device paths and API keys', () => {
+test('Redact Windows user paths and API keys', () => {
   const sampleWinPath = 'Loaded config from C:\\Users\\john_doe\\AppData\\Local\\Programs\\Rumah Kita\\config.json';
   const audit = auditStringPrivacy(sampleWinPath);
   assert.equal(audit.clean, false);
@@ -34,7 +25,7 @@ test('Privacy Guard detects and redacts Windows AppData device paths and API key
   assert.equal(cleanObj.safeTitle, 'Rumah Kita Open Source');
 });
 
-test('HouseholdStore accurately computes financial, smart home energy, inventory, and task metrics', () => {
+test('Household changes update the dashboard summary', () => {
   const store = new HouseholdStore();
   const initialSummary = store.getDashboardSummary();
 
@@ -58,7 +49,7 @@ test('HouseholdStore accurately computes financial, smart home energy, inventory
   const updatedSummary = store.getDashboardSummary();
   assert.equal(updatedSummary.finance.balance, initialSummary.finance.balance + 500000);
 
-  // Toggle Smart Home device
+  // Toggle a recorded device
   const firstDevice = store.getState().devices[0];
   const toggled = store.toggleDevice(firstDevice.id);
   assert.notEqual(toggled.status, firstDevice.status);

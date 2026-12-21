@@ -1,17 +1,3 @@
-/**
- * Rumah Kita — Core Household, Smart Home & Community (RT/RW) Store Engine
- *
- * Provides deterministic, thread-safe in-memory and optional JSON file-backed
- * persistence for:
- *  1. Household Finance & Budget Tracking (Pemasukan, Pengeluaran, Kas Rumah/RT)
- *  2. Smart Home & IoT Device Energy Management (Lampu, AC, CCTV, Solar Panel, Meteran)
- *  3. Inventory & Pantry Tracking (Stok Kebutuhan Rumah Tangga)
- *  4. Community & Family Tasks / Announcements (Jadwal Piket, Kerja Bakti, Pengumuman)
- *
- * @module core/household-store
- * @license MIT
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -21,63 +7,63 @@ export const DEFAULT_SEED_DATA = {
   meta: {
     appName: 'Rumah Kita',
     version: '1.2.0',
-    householdName: 'Rumah Kita Bersama',
-    communityUnit: 'RT 04 / RW 08 Nusantara',
+    householdName: 'Rumah Kita',
+    communityUnit: 'RT 04 / RW 08',
     currency: 'IDR',
     privacyMode: 'STRICT_LOCAL_FIRST'
   },
   transactions: [
     {
       id: 'trx-001',
-      title: 'Iuran Kas Bulanan Keluarga & RT',
+      title: 'Uang belanja November',
       category: 'Income',
       amount: 5500000,
       date: '2026-11-01',
-      member: 'Bendahara Rumah',
-      notes: 'Alokasi anggaran operasional bulanan rumah tangga'
+      member: 'Rini',
+      notes: 'Untuk kebutuhan bulan ini'
     },
     {
       id: 'trx-002',
-      title: 'Tagihan Listrik PLN & Token Smart Meter',
+      title: 'Tagihan listrik',
       category: 'Utilities',
       amount: -650000,
       date: '2026-11-02',
-      member: 'Sistem Otomatis',
-      notes: 'Pemakaian 442 kWh bulan berjalan'
+      member: 'Dimas',
+      notes: 'Pemakaian 442 kWh'
     },
     {
       id: 'trx-003',
-      title: 'Belanja Bulanan Sembako & Dapur',
+      title: 'Belanja bulanan',
       category: 'Groceries',
       amount: -1250000,
       date: '2026-11-03',
-      member: 'Ibu Rumah Tangga',
-      notes: 'Beras 25kg, minyak goreng, sayur, dan kebutuhan pokok'
+      member: 'Rini',
+      notes: 'Beras, minyak, dan sayur'
     },
     {
       id: 'trx-004',
-      title: 'Internet Fiber Optik & Keamanan CCTV Lingkungan',
+      title: 'Langganan internet',
       category: 'Utilities',
       amount: -420000,
       date: '2026-11-04',
-      member: 'Admin Teknis',
-      notes: 'Paket 150 Mbps + Cloud Backup Lokal'
+      member: 'Dimas',
+      notes: 'Paket 150 Mbps'
     },
     {
       id: 'trx-005',
-      title: 'Kontribusi Dana Sosial & Kebersihan Lingkungan',
+      title: 'Iuran RT dan sampah',
       category: 'Community',
       amount: -180000,
       date: '2026-11-05',
-      member: 'Koordinator Warga',
-      notes: 'Iuran sampah, keamanan malam, dan kas darurat'
+      member: 'Rini',
+      notes: 'Iuran November'
     }
   ],
   devices: [
     {
       id: 'dev-001',
-      name: 'Smart LED Ruang Keluarga',
-      room: 'Ruang Utama',
+      name: 'Lampu LED',
+      room: 'Ruang keluarga',
       type: 'Lighting',
       status: 'ON',
       watts: 18,
@@ -85,8 +71,8 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'dev-002',
-      name: 'AC Inverter Kamar Utama',
-      room: 'Kamar Tidur',
+      name: 'AC',
+      room: 'Kamar utama',
       type: 'Climate',
       status: 'ON',
       watts: 420,
@@ -94,8 +80,8 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'dev-003',
-      name: 'CCTV Gerbang Depan (AI Local Node)',
-      room: 'Area Luar',
+      name: 'Kamera CCTV',
+      room: 'Gerbang depan',
       type: 'Security',
       status: 'ON',
       watts: 12,
@@ -103,7 +89,7 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'dev-004',
-      name: 'Kulkas Smart 2 Pintu',
+      name: 'Kulkas',
       room: 'Dapur',
       type: 'Appliance',
       status: 'ON',
@@ -112,8 +98,8 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'dev-005',
-      name: 'Pompa Air Otomatis & Filter',
-      room: 'Area Belakang',
+      name: 'Pompa air',
+      room: 'Halaman belakang',
       type: 'Utility',
       status: 'OFF',
       watts: 250,
@@ -121,8 +107,8 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'dev-006',
-      name: 'Lampu Taman Solar Sensor',
-      room: 'Taman Depan',
+      name: 'Lampu taman',
+      room: 'Halaman depan',
       type: 'Lighting',
       status: 'OFF',
       watts: 15,
@@ -132,8 +118,8 @@ export const DEFAULT_SEED_DATA = {
   inventory: [
     {
       id: 'inv-001',
-      item: 'Beras Premium',
-      category: 'Pangan Pokok',
+      item: 'Beras',
+      category: 'Sembako',
       quantity: 18,
       minThreshold: 5,
       unit: 'kg',
@@ -141,7 +127,7 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'inv-002',
-      item: 'Air Galon Mineral',
+      item: 'Air minum',
       category: 'Minuman',
       quantity: 4,
       minThreshold: 2,
@@ -150,7 +136,7 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'inv-003',
-      item: 'Minyak Goreng',
+      item: 'Minyak goreng',
       category: 'Dapur',
       quantity: 2,
       minThreshold: 2,
@@ -159,7 +145,7 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'inv-004',
-      item: 'Kotak P3K & Obat Darurat',
+      item: 'Kotak P3K',
       category: 'Kesehatan',
       quantity: 1,
       minThreshold: 1,
@@ -168,7 +154,7 @@ export const DEFAULT_SEED_DATA = {
     },
     {
       id: 'inv-005',
-      item: 'Tabung Gas LPG 12kg',
+      item: 'Gas LPG 12 kg',
       category: 'Dapur',
       quantity: 1,
       minThreshold: 2,
@@ -179,24 +165,24 @@ export const DEFAULT_SEED_DATA = {
   tasks: [
     {
       id: 'tsk-001',
-      title: 'Pemeriksaan Rutin Instalasi Listrik & Panel Surya',
-      assignee: 'Teknisi Rumah',
+      title: 'Cek kabel lampu teras',
+      assignee: 'Dimas',
       priority: 'High',
       dueDate: '2026-11-10',
       completed: false
     },
     {
       id: 'tsk-002',
-      title: 'Kerja Bakti & Pembersihan Saluran Air Lingkungan',
-      assignee: 'Seluruh Anggota',
+      title: 'Bersihkan selokan depan rumah',
+      assignee: 'Bersama',
       priority: 'Medium',
       dueDate: '2026-11-08',
       completed: false
     },
     {
       id: 'tsk-003',
-      title: 'Rekapitulasi Laporan Kas Bulanan Oktober',
-      assignee: 'Bendahara Rumah',
+      title: 'Rekap pengeluaran Oktober',
+      assignee: 'Rini',
       priority: 'Low',
       dueDate: '2026-11-02',
       completed: true
@@ -242,7 +228,7 @@ export class HouseholdStore {
       this.state = sanitizeObject(parsed);
     } catch (cause) {
       if (cause.code === 'ENOENT') return;
-      throw new StorageError('Failed to load household data. Check the data file before restarting.', { cause });
+      throw new StorageError('Catatan tidak bisa dibuka. Periksa isi berkas dan izin akses sebelum memulai lagi.', { cause });
     }
   }
 
@@ -273,9 +259,6 @@ export class HouseholdStore {
     return sanitizeObject(result);
   }
 
-  /**
-   * Computes real-time financial, energy, inventory, and task metrics.
-   */
   getDashboardSummary() {
     const transactions = this.state.transactions || [];
     let totalIncome = 0;
@@ -300,7 +283,7 @@ export class HouseholdStore {
       0
     );
     const estimatedMonthlyKwh = Number(((estimatedDailyWh * 30) / 1000).toFixed(2));
-    // Standard household tariff ~ IDR 1,444.70 / kWh
+    // Example tariff in rupiah per kWh.
     const estimatedMonthlyElectricityCostIdr = Math.round(estimatedMonthlyKwh * 1444.7);
 
     const inventory = this.state.inventory || [];
@@ -353,11 +336,11 @@ export class HouseholdStore {
 
   addTransaction({ title, category = 'General', amount, date, member = 'Anggota', notes = '' }) {
     if (!title || typeof title !== 'string' || !title.trim()) {
-      throw new Error('Transaction title is required');
+      throw new Error('Isi keterangan transaksi.');
     }
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount === 0) {
-      throw new Error('Transaction amount must be a non-zero number');
+      throw new Error('Masukkan jumlah selain nol.');
     }
 
     const newTrx = sanitizeObject({
@@ -400,7 +383,7 @@ export class HouseholdStore {
 
   addTask({ title, assignee = 'Semua Warga', priority = 'Medium', dueDate }) {
     if (!title || typeof title !== 'string' || !title.trim()) {
-      throw new Error('Task title is required');
+      throw new Error('Isi nama tugas.');
     }
     const newTask = sanitizeObject({
       id: `tsk-${crypto.randomUUID().slice(0, 8)}`,

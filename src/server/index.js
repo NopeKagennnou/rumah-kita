@@ -1,14 +1,3 @@
-/**
- * Rumah Kita — HTTP REST API & Web Dashboard Server
- *
- * Zero-dependency Node.js server providing RESTful endpoints for Household Finance,
- * Smart Home IoT Device Control, Inventory Management, Community Tasks, and Privacy Audit,
- * alongside serving the interactive Rumah Kita Web/Desktop UI.
- *
- * @module server/index
- * @license MIT
- */
-
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +36,7 @@ function parseJsonBody(req) {
     req.on('data', (chunk) => {
       raw += chunk;
       if (raw.length > 1_048_576) {
-        reject(new Error('Payload too large'));
+        reject(new Error('Teks terlalu panjang.'));
       }
     });
     req.on('end', () => {
@@ -58,7 +47,7 @@ function parseJsonBody(req) {
       try {
         resolve(JSON.parse(raw));
       } catch {
-        reject(new Error('Invalid JSON payload'));
+        reject(new Error('Format JSON tidak valid.'));
       }
     });
     req.on('error', reject);
@@ -109,7 +98,7 @@ export function createRumahKitaServer(options = {}) {
         return;
       }
 
-      // Full State + Dashboard Summary
+      // Dashboard
       if (pathname === '/api/dashboard' && method === 'GET') {
         sendJson(res, 200, {
           summary: store.getDashboardSummary(),
@@ -129,7 +118,7 @@ export function createRumahKitaServer(options = {}) {
         return;
       }
 
-      // Toggle Smart Home Device
+      // Only the recorded state changes. No hardware is connected.
       if (pathname.startsWith('/api/devices/') && pathname.endsWith('/toggle') && method === 'POST') {
         const parts = pathname.split('/');
         const deviceId = parts[3];
@@ -177,7 +166,7 @@ export function createRumahKitaServer(options = {}) {
         return;
       }
 
-      // On-Demand Privacy Audit Scan
+      // Check submitted text without changing it.
       if (pathname === '/api/privacy/audit' && method === 'POST') {
         const body = await parseJsonBody(req);
         const result = auditStringPrivacy(String(body.text || ''));
@@ -221,7 +210,6 @@ if (isMain) {
   const { server } = createRumahKitaServer({ store: createLocalStore() });
 
   server.listen(port, host, () => {
-    console.log(`[Rumah Kita] Server running at http://${host}:${port}`);
-    console.log(`[Rumah Kita] Privacy Guard: ACTIVE (Zero local device data leakage)`);
+    console.log(`Rumah Kita di http://${host}:${port}`);
   });
 }
