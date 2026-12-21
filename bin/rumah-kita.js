@@ -9,8 +9,7 @@
  * @license MIT
  */
 
-import { HouseholdStore } from '../src/core/household-store.js';
-import { createRumahKitaServer } from '../src/server/index.js';
+import { createLocalStore, createRumahKitaServer } from '../src/server/index.js';
 
 const args = process.argv.slice(2);
 const command = args[0] || 'serve';
@@ -32,8 +31,8 @@ Usage:
   process.exit(0);
 }
 
+const store = createLocalStore();
 if (command === 'status') {
-  const store = new HouseholdStore();
   const summary = store.getDashboardSummary();
   console.log(JSON.stringify(summary, null, 2));
   process.exit(0);
@@ -43,13 +42,12 @@ const portIdx = args.indexOf('--port');
 const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : Number(process.env.PORT) || 3080;
 const host = process.env.HOST || '127.0.0.1';
 
-const store = new HouseholdStore();
 const { server } = createRumahKitaServer({ store });
 
 server.listen(port, host, () => {
   console.log(`====================================================================`);
   console.log(`  Rumah Kita v1.2.0 — Smart Home & Household Management Platform`);
-  console.log(`  URL           : http://${host}:${port}`);
+  console.log(`  URL           : http://${host}:${server.address().port}`);
   console.log(`  License       : MIT (OSI-Approved Open Source)`);
   console.log(`  Privacy Guard : ACTIVE (Zero Telemetry / Local-First)`);
   console.log(`====================================================================`);

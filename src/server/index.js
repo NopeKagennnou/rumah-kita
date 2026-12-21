@@ -13,12 +13,17 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HouseholdStore } from '../core/household-store.js';
+import { HouseholdStore, StorageError } from '../core/household-store.js';
 import { auditStringPrivacy, sanitizeObject } from '../core/privacy-sanitizer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.resolve(__dirname, '../../public');
+
+export function createLocalStore() {
+  const filePath = process.env.DATA_FILE || path.resolve(__dirname, '../../data/rumah-kita-local.json');
+  return new HouseholdStore({ filePath });
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -141,7 +146,7 @@ export function createRumahKitaServer(options = {}) {
         const parts = pathname.split('/');
         const itemId = parts[3];
         const body = await parseJsonBody(req);
-        const updated = store.updateInventoryQuantity(itemId, body.delta || 0);
+        const updated = store.updateInventoryQuantity(itemId, body?.delta);
         sendJson(res, 200, {
           item: updated,
           summary: store.getDashboardSummary()
@@ -199,7 +204,7 @@ export function createRumahKitaServer(options = {}) {
 
       sendJson(res, 404, { error: 'Not Found' });
     } catch (err) {
-      sendJson(res, 400, {
+      sendJson(res, err instanceof StorageError ? 500 : 400, {
         error: err instanceof Error ? err.message : 'Unexpected request error'
       });
     }
@@ -213,10 +218,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isMain) {
   const port = Number(process.env.PORT) || 3080;
   const host = process.env.HOST || '127.0.0.1';
-  const dataFile = process.env.DATA_FILE || path.resolve(__dirname, '../../data/rumah-kita-local.json');
-
-  const store = new HouseholdStore({ filePath: dataFile });
-  const { server } = createRumahKitaServer({ store });
+  const { server } = createRumahKitaServer({ store: createLocalStore() });
 
   server.listen(port, host, () => {
     console.log(`[Rumah Kita] Server running at http://${host}:${port}`);

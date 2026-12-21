@@ -86,6 +86,16 @@ node ./bin/rumah-kita.js status
 node ./bin/rumah-kita.js serve --port 3080
 ```
 
+The CLI and `npm start` share `data/rumah-kita-local.json` in the project directory.
+Set `DATA_FILE` in the process environment to use a different file. Use an absolute
+path when launching from different directories. Run only one server per data file.
+If loading fails, back up the file and check its contents and permissions before restarting.
+
+New transactions, inventory updates and tasks use the household's calendar date.
+The default is `Asia/Jakarta` (WIB). Set `HOUSEHOLD_TIME_ZONE` to `Asia/Makassar`
+(WITA) or `Asia/Jayapura` (WIT) as needed. Export these settings before launch.
+The app does not load `.env` automatically.
+
 ### 3. Run Desktop Mode (Electron)
 If you have Electron installed globally or in your environment:
 ```bash
