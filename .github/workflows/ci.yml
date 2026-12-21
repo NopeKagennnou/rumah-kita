@@ -1,4 +1,4 @@
-name: CI & Privacy Guard
+name: CI
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    name: Test, Lint & Anti-Leak Audit (Node ${{ matrix.node-version }})
+    name: Node.js ${{ matrix.node-version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -19,16 +19,16 @@ jobs:
         node-version: [20.x, 22.x]
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js ${{ matrix.node-version }}
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Run Syntax, Governance & Privacy Guard Audit
+      - name: Check syntax and sensitive patterns
         run: npm run lint
 
-      - name: Run Automated Unit & Integration Tests
+      - name: Run tests
         run: npm test

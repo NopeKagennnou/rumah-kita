@@ -1,9 +1,10 @@
-## Summary
+## Masalah dan perubahan
 
-Describe the changes introduced in this Pull Request.
+<!-- Sebutkan perilaku sebelumnya dan apa yang berubah bagi pengguna. -->
 
-## Checklist
+## Cara menguji
 
-- [ ] `npm test` passes with 0 failures
-- [ ] `npm run lint` and `npm run security:scan` pass with 0 warnings
-- [ ] No local device paths (`C:\Users\...` or `/home/...`), `.env` files, or API keys are included in this PR
+<!-- Tulis langkah dan hasil yang diharapkan. Gunakan data contoh. -->
+
+- [ ] `npm test` dan `npm run lint` lulus.
+- [ ] Perubahan dan lampiran bebas dari data pribadi.

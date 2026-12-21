@@ -1,28 +1,42 @@
-/**
- * Rumah Kita — Interactive Frontend Controller
- *
- * Connects to the local Rumah Kita API to manage household finances,
- * smart home energy devices, kitchen/logistics inventory, community tasks,
- * and on-demand privacy leak scanning.
- */
-
-const formatIdr = (num) => {
-  const val = Number(num) || 0;
-  const prefix = val < 0 ? '-Rp ' : 'Rp ';
-  return prefix + Math.abs(val).toLocaleString('id-ID');
-};
-
-let currentDashboardData = null;
-
-const errorBanner = document.getElementById('requestError');
-document.getElementById('dismissError').addEventListener('click', () => {
-  errorBanner.hidden = true;
+const el = (id) => document.getElementById(id);
+const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 });
+const dateFormat = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
 });
+const rupiah = (value) => (value < 0 ? '−' : '') + 'Rp' + number.format(Math.abs(value));
+const categories = new Map([
+  ['Groceries', 'Belanja'], ['Utilities', 'Tagihan'], ['Maintenance', 'Perawatan'],
+  ['Income', 'Pemasukan'], ['Community', 'Iuran'], ['General', 'Lainnya']
+]);
+const priorities = new Map([['High', 'Tinggi'], ['Medium', 'Sedang'], ['Low', 'Rendah']]);
+const scanLabels = new Map([
+  ['WINDOWS_USER_PATH', 'Folder Windows'], ['UNIX_HOME_PATH', 'Folder pengguna'],
+  ['OPENAI_OR_ANTHROPIC_API_KEY', 'Kunci API'], ['GITHUB_TOKEN', 'Token GitHub'],
+  ['GENERIC_BEARER_OR_SECRET', 'Token akses'], ['MAC_ADDRESS', 'Alamat MAC']
+]);
+
+let state;
+let expanded = false;
+
+function dateLabel(value) {
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? 'Tanpa tanggal' : dateFormat.format(date);
+}
 
 function showError(message) {
-  document.getElementById('errorMessage').textContent = message;
-  errorBanner.hidden = false;
+  for (const name of ['transaction', 'task']) {
+    if (el(name + 'Dialog').open) {
+      el(name + 'Error').textContent = message;
+      return;
+    }
+  }
+  el('errorMessage').textContent = message;
+  el('requestError').hidden = false;
 }
+
+el('dismissError').addEventListener('click', () => {
+  el('requestError').hidden = true;
+});
 
 async function apiRequest(url, body) {
   const options = body === undefined ? {} : {
@@ -40,20 +54,25 @@ async function apiRequest(url, body) {
 
 async function fetchDashboard(saved = false) {
   try {
-    currentDashboardData = await apiRequest('/api/dashboard');
-    renderAll(currentDashboardData);
+    const data = await apiRequest('/api/dashboard');
+    state = data.state;
+    renderAll(data.summary);
+    el('exportSanitizedBtn').disabled = false;
   } catch {
-    currentDashboardData = null;
+    state = null;
+    el('exportSanitizedBtn').disabled = true;
     showError(saved
       ? 'Perubahan sudah tersimpan. Muat ulang halaman untuk melihat data terbaru.'
-      : 'Dashboard gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+      : 'Catatan gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
   }
 }
 
 async function saveChange(control, url, body = {}, onSaved) {
   const controls = control.elements ? Array.from(control.elements) : [control];
   for (const field of controls) field.disabled = true;
-  errorBanner.hidden = true;
+  el('requestError').hidden = true;
+  el('transactionError').textContent = '';
+  el('taskError').textContent = '';
   try {
     await apiRequest(url, body);
     onSaved?.();
@@ -67,217 +86,227 @@ async function saveChange(control, url, body = {}, onSaved) {
   }
 }
 
-function renderAll({ summary, state }) {
-  // Header Meta
-  document.getElementById('householdName').textContent = summary.meta.householdName || 'Rumah Kita';
-  document.getElementById('communityUnit').textContent =
-    `${summary.meta.communityUnit} — Platform Rumah Tangga, Smart Home & Komunitas`;
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
 
-  // KPI Finance
-  document.getElementById('kpiBalance').textContent = formatIdr(summary.finance.balance);
-  document.getElementById('kpiIncome').textContent = formatIdr(summary.finance.totalIncome);
-  document.getElementById('kpiExpense').textContent = formatIdr(summary.finance.totalExpense);
-  document.getElementById('savingsRateTag').textContent = `Rasio Kas ${summary.finance.savingsRatePercent}%`;
+function entry(title, detail) {
+  const content = node('div');
+  content.append(node('strong', title), node('small', detail));
+  return content;
+}
 
-  // KPI Energy
-  document.getElementById('kpiWatts').textContent = `${summary.energy.currentLoadWatts} W`;
-  document.getElementById('activeDevicesTag').textContent =
-    `${summary.energy.activeDevicesCount}/${summary.energy.totalDevices} Aktif`;
-  document.getElementById('kpiMonthlyKwh').textContent = `${summary.energy.estimatedMonthlyKwh} kWh/bln`;
-  document.getElementById('kpiElectricityCost').textContent =
-    formatIdr(summary.energy.estimatedMonthlyElectricityCostIdr);
-
-  // KPI Inventory
-  document.getElementById('kpiInventoryCount').textContent = `${summary.inventory.totalSkus} Komoditas`;
-  const lowStockTag = document.getElementById('lowStockTag');
-  const lowStockList = document.getElementById('kpiLowStockList');
-  if (summary.inventory.lowStockCount > 0) {
-    lowStockTag.textContent = `${summary.inventory.lowStockCount} Perlu Restock`;
-    lowStockList.textContent = `Stok menipis: ${summary.inventory.lowStockItems.join(', ')}`;
-  } else {
-    lowStockTag.textContent = 'Stok Aman';
-    lowStockList.textContent = 'Semua kebutuhan pokok mencukupi';
+function renderLedger() {
+  const body = el('transactionsTableBody');
+  const sorted = [...state.transactions].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const rows = expanded ? sorted : sorted.slice(0, 5);
+  const more = el('moreTransactions');
+  more.hidden = sorted.length <= 5;
+  more.textContent = expanded ? 'Tampilkan 5 terakhir' : `Lihat semua transaksi (${sorted.length})`;
+  body.replaceChildren();
+  if (!rows.length) {
+    const empty = node('td', 'Belum ada transaksi.');
+    empty.colSpan = 3;
+    const row = node('tr');
+    row.append(empty);
+    body.append(row);
   }
-
-  // KPI Tasks
-  document.getElementById('kpiPendingTasks').textContent = `${summary.tasks.pendingCount} Agenda Aktif`;
-  document.getElementById('completedTasksTag').textContent = `${summary.tasks.completedCount} Selesai`;
-
-  // Transactions Table
-  const tbody = document.getElementById('transactionsTableBody');
-  tbody.innerHTML = '';
-  for (const trx of state.transactions) {
-    const tr = document.createElement('tr');
-    const isPositive = Number(trx.amount) >= 0;
-    tr.innerHTML = `
-      <td>${escapeHtml(trx.date)}</td>
-      <td><strong>${escapeHtml(trx.title)}</strong></td>
-      <td>${escapeHtml(trx.category)}</td>
-      <td>${escapeHtml(trx.member)}</td>
-      <td class="text-right ${isPositive ? 'amt-positive' : 'amt-negative'}">
-        ${isPositive ? '+' : ''}${formatIdr(trx.amount)}
-      </td>
-    `;
-    tbody.appendChild(tr);
+  for (const trx of rows) {
+    const row = node('tr');
+    const detail = node('td');
+    const category = categories.get(trx.category) || trx.category;
+    detail.append(entry(trx.title, [category, trx.member].filter(Boolean).join(' · ')));
+    const positive = trx.amount >= 0;
+    const amount = (positive ? '+' : '') + rupiah(trx.amount);
+    row.append(node('td', dateLabel(trx.date)), detail, node('td', amount, positive ? 'income' : 'expense'));
+    body.append(row);
   }
+}
 
-  // Smart Home Devices
-  const devContainer = document.getElementById('devicesContainer');
-  devContainer.innerHTML = '';
-  for (const dev of state.devices) {
-    const isOn = dev.status === 'ON';
-    const card = document.createElement('div');
-    card.className = `device-card ${isOn ? 'device-on' : ''}`;
-    card.innerHTML = `
-      <div class="device-top">
-        <div>
-          <div class="device-name">${escapeHtml(dev.name)}</div>
-          <div class="device-room">${escapeHtml(dev.room)} &bull; ${escapeHtml(dev.type)}</div>
-        </div>
-        <button class="btn-mini" data-toggle-device="${dev.id}">
-          ${isOn ? 'ON' : 'OFF'}
-        </button>
-      </div>
-      <div class="device-meta">
-        <span>Daya: <strong>${dev.watts} W</strong></span>
-        <span> Rata-rata: ${dev.dailyHours} jam/hari</span>
-      </div>
-    `;
-    devContainer.appendChild(card);
-  }
+el('moreTransactions').addEventListener('click', () => {
+  if (!state) return;
+  expanded = !expanded;
+  renderLedger();
+});
 
-  // Inventory List
-  const invContainer = document.getElementById('inventoryContainer');
-  invContainer.innerHTML = '';
-  for (const item of state.inventory) {
-    const isLow = item.quantity <= item.minThreshold;
-    const row = document.createElement('div');
-    row.className = 'inventory-item';
-    row.innerHTML = `
-      <div>
-        <div><strong>${escapeHtml(item.item)}</strong> ${isLow ? '<span style="color:#fb7185;font-size:0.75rem;">(Restock)</span>' : ''}</div>
-        <div style="font-size:0.78rem;color:#94a3b8;">Kategori: ${escapeHtml(item.category)} &bull; Min: ${item.minThreshold} ${escapeHtml(item.unit)}</div>
-      </div>
-      <div class="inv-controls">
-        <button class="btn-mini" data-inv-id="${item.id}" data-inv-delta="-1">-</button>
-        <span><strong>${item.quantity}</strong> ${escapeHtml(item.unit)}</span>
-        <button class="btn-mini" data-inv-id="${item.id}" data-inv-delta="1">+</button>
-      </div>
-    `;
-    invContainer.appendChild(row);
-  }
-
-  // Tasks List
-  const tasksContainer = document.getElementById('tasksContainer');
-  tasksContainer.innerHTML = '';
+function renderTasks() {
+  const list = el('tasksContainer');
+  list.replaceChildren();
   for (const task of state.tasks) {
-    const row = document.createElement('div');
-    row.className = 'task-item';
-    row.innerHTML = `
-      <div class="${task.completed ? 'task-done' : ''}">
-        <div><strong>${escapeHtml(task.title)}</strong></div>
-        <div style="font-size:0.78rem;color:#94a3b8;">PIC: ${escapeHtml(task.assignee)} &bull; Prioritas: ${escapeHtml(task.priority)} &bull; Target: ${escapeHtml(task.dueDate)}</div>
-      </div>
-      <button class="btn-mini" data-toggle-task="${task.id}">
-        ${task.completed ? 'Selesai ✓' : 'Tandai Selesai'}
-      </button>
-    `;
-    tasksContainer.appendChild(row);
+    const row = node('li');
+    const button = node('button', null, 'task');
+    button.dataset.toggleTask = task.id;
+    button.setAttribute('aria-pressed', String(task.completed));
+    const detail = [task.assignee, dateLabel(task.dueDate)];
+    if (!task.completed) detail.push('Prioritas ' + (priorities.get(task.priority) || 'Sedang').toLowerCase());
+    const content = node('span');
+    content.append(node('strong', task.title), node('small', detail.filter(Boolean).join(' · ')));
+    button.append(content);
+    row.append(button);
+    list.append(row);
   }
 }
 
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+function renderStock() {
+  const list = el('inventoryContainer');
+  list.replaceChildren();
+  for (const item of state.inventory) {
+    const row = node('li');
+    const low = item.quantity <= item.minThreshold;
+    const detail = [item.category, `min. ${number.format(item.minThreshold)} ${item.unit}`];
+    const content = entry(item.item, detail.filter(Boolean).join(' · '));
+    if (low) content.append(node('small', 'Perlu dibeli', 'low'));
+    const controls = node('div', null, 'controls');
+    const adjust = (delta) => {
+      const button = node('button', delta > 0 ? '+' : '−');
+      button.dataset.invId = item.id;
+      button.dataset.invDelta = String(delta);
+      button.disabled = delta < 0 && item.quantity === 0;
+      button.setAttribute('aria-label', (delta > 0 ? 'Tambah ' : 'Kurangi ') + item.item);
+      return button;
+    };
+    controls.append(adjust(-1), node('span', `${number.format(item.quantity)} ${item.unit}`), adjust(1));
+    row.append(content, controls);
+    list.append(row);
+  }
 }
 
-// Event Listeners
-document.getElementById('transactionForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const title = document.getElementById('trxTitle').value.trim();
-  const category = document.getElementById('trxCategory').value;
-  const amount = Number(document.getElementById('trxAmount').value);
-  const member = document.getElementById('trxMember').value.trim();
-
-  if (!title || !Number.isFinite(amount) || !amount) {
-    return showError('Isi keterangan dan nominal transaksi selain nol.');
+function renderDevices() {
+  const list = el('devicesContainer');
+  list.replaceChildren();
+  for (const device of state.devices) {
+    const row = node('li');
+    const on = device.status === 'ON';
+    const button = node('button', on ? 'Nyala' : 'Mati', 'switch');
+    button.dataset.toggleDevice = device.id;
+    button.setAttribute('aria-label', 'Status ' + device.name);
+    button.setAttribute('aria-pressed', String(on));
+    const use = `${device.room} · ${number.format(device.dailyHours)} jam per hari`;
+    row.append(entry(device.name, use), node('span', number.format(device.watts) + ' W'), button);
+    list.append(row);
   }
+}
 
-  await saveChange(e.currentTarget, '/api/transactions', { title, category, amount, member }, () => {
-    document.getElementById('trxTitle').value = '';
-    document.getElementById('trxAmount').value = '';
+function renderAll({ meta, finance, tasks, inventory, energy }) {
+  el('householdName').textContent = [meta.householdName, meta.communityUnit].filter(Boolean).join(' · ');
+  el('kpiBalance').textContent = rupiah(finance.balance);
+  el('kpiIncome').textContent = rupiah(finance.totalIncome);
+  el('kpiExpense').textContent = rupiah(finance.totalExpense);
+  el('savingsRateTag').textContent = finance.totalIncome ? number.format(finance.savingsRatePercent) + '%' : '—';
+  el('taskCount').textContent = tasks.totalTasks
+    ? `${tasks.completedCount} dari ${tasks.totalTasks} selesai` : 'Belum ada tugas.';
+  el('stockCount').textContent = `${inventory.totalSkus} barang · ${inventory.lowStockCount} perlu dibeli`;
+  el('kpiWatts').textContent = number.format(energy.currentLoadWatts) + ' W';
+  el('activeDevicesTag').textContent =
+    `${energy.activeDevicesCount} dari ${energy.totalDevices} alat ditandai menyala`;
+  el('energyEstimate').textContent =
+    `Perkiraan 30 hari · ${number.format(energy.estimatedMonthlyKwh)} kWh · ${rupiah(energy.estimatedMonthlyElectricityCostIdr)}`;
+  renderLedger();
+  renderTasks();
+  renderStock();
+  renderDevices();
+}
+
+for (const name of ['Transaction', 'Task']) {
+  const id = name.toLowerCase();
+  const dialog = el(id + 'Dialog');
+  el('open' + name).addEventListener('click', () => {
+    el(id + 'Error').textContent = '';
+    dialog.showModal();
+  });
+  el('cancel' + name).addEventListener('click', () => dialog.close());
+}
+
+el('trxKind').addEventListener('change', () => {
+  el('categoryLabel').hidden = el('trxKind').value === 'in';
+});
+
+el('transactionForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const title = el('trxTitle').value.trim();
+  const value = Number(el('trxAmount').value);
+  if (!title || !Number.isFinite(value) || value <= 0) {
+    return showError('Isi keterangan dan jumlah lebih dari nol.');
+  }
+  const income = el('trxKind').value === 'in';
+  const transaction = {
+    title,
+    category: income ? 'Income' : el('trxCategory').value,
+    amount: income ? value : -value,
+    member: el('trxMember').value.trim()
+  };
+  await saveChange(event.currentTarget, '/api/transactions', transaction, () => {
+    el('trxTitle').value = '';
+    el('trxAmount').value = '';
+    el('trxKind').value = 'out';
+    el('categoryLabel').hidden = false;
+    el('transactionDialog').close();
   });
 });
 
-document.getElementById('devicesContainer').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-toggle-device]');
-  if (!btn) return;
-  const deviceId = btn.getAttribute('data-toggle-device');
-  await saveChange(btn, `/api/devices/${encodeURIComponent(deviceId)}/toggle`);
-});
-
-document.getElementById('inventoryContainer').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-inv-id]');
-  if (!btn) return;
-  const itemId = btn.getAttribute('data-inv-id');
-  const delta = Number(btn.getAttribute('data-inv-delta'));
-  await saveChange(btn, `/api/inventory/${encodeURIComponent(itemId)}/adjust`, { delta });
-});
-
-document.getElementById('taskForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const title = document.getElementById('taskTitle').value.trim();
-  const assignee = document.getElementById('taskAssignee').value.trim();
-  const priority = document.getElementById('taskPriority').value;
-  if (!title) return showError('Isi judul agenda.');
-
-  await saveChange(e.currentTarget, '/api/tasks', { title, assignee, priority }, () => {
-    document.getElementById('taskTitle').value = '';
+el('taskForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const title = el('taskTitle').value.trim();
+  if (!title) return showError('Isi nama tugas.');
+  const task = {
+    title,
+    assignee: el('taskAssignee').value.trim() || 'Siapa saja',
+    priority: el('taskPriority').value,
+    dueDate: el('taskDueDate').value
+  };
+  await saveChange(event.currentTarget, '/api/tasks', task, () => {
+    el('taskTitle').value = '';
+    el('taskDueDate').value = '';
+    el('taskDialog').close();
   });
 });
 
-document.getElementById('tasksContainer').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-toggle-task]');
-  if (!btn) return;
-  const taskId = btn.getAttribute('data-toggle-task');
-  await saveChange(btn, `/api/tasks/${encodeURIComponent(taskId)}/toggle`);
+el('devicesContainer').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-toggle-device]');
+  if (button) return saveChange(button, `/api/devices/${encodeURIComponent(button.dataset.toggleDevice)}/toggle`);
 });
 
-document.getElementById('runPrivacyScanBtn').addEventListener('click', async () => {
-  const text = document.getElementById('privacyTestInput').value;
-  const statusEl = document.getElementById('privacyScanResult');
-  statusEl.textContent = '';
-  errorBanner.hidden = true;
-  let data;
+el('inventoryContainer').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-inv-id]');
+  if (!button) return;
+  const url = `/api/inventory/${encodeURIComponent(button.dataset.invId)}/adjust`;
+  return saveChange(button, url, { delta: Number(button.dataset.invDelta) });
+});
+
+el('tasksContainer').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-toggle-task]');
+  if (button) return saveChange(button, `/api/tasks/${encodeURIComponent(button.dataset.toggleTask)}/toggle`);
+});
+
+el('runPrivacyScanBtn').addEventListener('click', async () => {
+  const text = el('privacyTestInput').value;
+  const result = el('privacyScanResult');
+  if (!text.trim()) {
+    result.textContent = 'Masukkan teks terlebih dahulu.';
+    return;
+  }
+  result.textContent = 'Memeriksa…';
   try {
-    data = await apiRequest('/api/privacy/audit', { text });
+    const data = await apiRequest('/api/privacy/audit', { text });
+    result.textContent = data.clean
+      ? 'Tidak ada pola yang dikenali. Periksa kembali sebelum membagikan teks.'
+      : data.findings.map(({ type, count }) => `${scanLabels.get(type) || type} (${count})`).join(', ');
   } catch {
-    return showError('Pemeriksaan privasi gagal. Periksa koneksi lalu coba lagi.');
-  }
-  if (data.clean) {
-    statusEl.textContent = '✓ Aman! Tidak ditemukan path device lokal atau kredensial rahasia.';
-    statusEl.style.color = '#34d399';
-  } else {
-    const types = data.findings.map((f) => `${f.type} (${f.count}x)`).join(', ');
-    statusEl.textContent = `⚠ Terdeteksi data sensitif yang otomatis disensor oleh Privacy Guard: ${types}`;
-    statusEl.style.color = '#fb7185';
+    result.textContent = 'Teks gagal diperiksa. Coba lagi.';
   }
 });
 
-document.getElementById('exportSanitizedBtn').addEventListener('click', () => {
-  if (!currentDashboardData) return showError('Muat ulang dashboard sebelum mengekspor data.');
-  const blob = new Blob([JSON.stringify(currentDashboardData.state, null, 2)], {
-    type: 'application/json'
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'rumah-kita-sanitized-export.json';
-  a.click();
-  URL.revokeObjectURL(url);
+el('exportSanitizedBtn').addEventListener('click', () => {
+  if (!state) return;
+  const data = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const link = node('a');
+  link.href = URL.createObjectURL(data);
+  link.download = 'rumah-kita.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
 });
 
 fetchDashboard();

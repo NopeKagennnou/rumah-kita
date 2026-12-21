@@ -18,7 +18,7 @@ release/
 *.tar.gz
 *.zip
 
-# Environment Variables & Secrets (Strict Anti-Leak Protection)
+# Environment variables and credentials
 .env
 .env.*
 !.env.example
@@ -32,7 +32,7 @@ credentials.json
 service-account*.json
 token.json
 
-# Local Database & AppData / User Data (Never commit local user state)
+# Local databases and user data
 *.db
 *.sqlite
 *.sqlite3
