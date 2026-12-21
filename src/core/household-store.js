@@ -204,12 +204,31 @@ export const DEFAULT_SEED_DATA = {
   ]
 };
 
+export class StorageError extends Error {}
+
+function validateState(state) {
+  const collections = ['transactions', 'devices', 'inventory', 'tasks'];
+  if (!state?.meta || typeof state.meta !== 'object' || Array.isArray(state.meta) ||
+      !collections.every((key) => Array.isArray(state[key]) &&
+        state[key].every((item) => typeof item?.id === 'string'))) {
+    throw new Error('Invalid household data structure');
+  }
+  if (state.inventory.some((item) => !Number.isFinite(item.quantity) || item.quantity < 0)) {
+    throw new Error('Invalid inventory quantity');
+  }
+}
+
 export class HouseholdStore {
   /**
-   * @param {{ filePath?: string | null }} [options]
+   * @param {{ filePath?: string | null, timeZone?: string, now?: () => Date }} [options]
    */
   constructor(options = {}) {
     this.filePath = options.filePath || null;
+    this.now = options.now || (() => new Date());
+    this.calendar = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: options.timeZone || process.env.HOUSEHOLD_TIME_ZONE || 'Asia/Jakarta',
+      year: 'numeric', month: '2-digit', day: '2-digit'
+    });
     this.state = structuredClone(DEFAULT_SEED_DATA);
     if (this.filePath) {
       this._loadFromDisk();
@@ -218,24 +237,40 @@ export class HouseholdStore {
 
   _loadFromDisk() {
     try {
-      if (this.filePath && fs.existsSync(this.filePath)) {
-        const raw = fs.readFileSync(this.filePath, 'utf8');
-        const parsed = JSON.parse(raw);
-        this.state = sanitizeObject(parsed);
-      }
-    } catch {
-      this.state = structuredClone(DEFAULT_SEED_DATA);
+      const parsed = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
+      validateState(parsed);
+      this.state = sanitizeObject(parsed);
+    } catch (cause) {
+      if (cause.code === 'ENOENT') return;
+      throw new StorageError('Failed to load household data. Check the data file before restarting.', { cause });
     }
   }
 
-  _saveToDisk() {
+  _saveToDisk(nextState) {
     if (!this.filePath) return;
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    // Keep the temporary file on the same filesystem for an atomic rename.
+    const tempPath = `${this.filePath}.${crypto.randomUUID()}.tmp`;
+    try {
+      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+      const content = JSON.stringify(sanitizeObject(nextState), null, 2);
+      fs.writeFileSync(tempPath, content, { flag: 'wx', mode: 0o600 });
+      fs.renameSync(tempPath, this.filePath);
+    } catch (cause) {
+      try {
+        fs.rmSync(tempPath, { force: true });
+      } catch {
+        // Preserve the original write error if cleanup also fails.
+      }
+      throw new StorageError('Gagal menyimpan data. Periksa ruang disk dan izin akses.', { cause });
     }
-    const safeState = sanitizeObject(this.state);
-    fs.writeFileSync(this.filePath, JSON.stringify(safeState, null, 2), 'utf8');
+  }
+
+  _mutate(change) {
+    const nextState = structuredClone(this.state);
+    const result = change(nextState);
+    this._saveToDisk(nextState);
+    this.state = nextState;
+    return sanitizeObject(result);
   }
 
   /**
@@ -330,36 +365,37 @@ export class HouseholdStore {
       title: title.trim(),
       category: String(category).trim(),
       amount: numericAmount,
-      date: date || new Date().toISOString().slice(0, 10),
+      date: date || this.calendar.format(this.now()),
       member: String(member).trim(),
       notes: String(notes).trim()
     });
 
-    this.state.transactions.unshift(newTrx);
-    this._saveToDisk();
-    return newTrx;
+    return this._mutate(({ transactions }) => {
+      transactions.unshift(newTrx);
+      return newTrx;
+    });
   }
 
   toggleDevice(deviceId) {
-    const dev = this.state.devices.find((d) => d.id === deviceId);
-    if (!dev) {
-      throw new Error(`Device with id "${deviceId}" not found`);
-    }
-    dev.status = dev.status === 'ON' ? 'OFF' : 'ON';
-    this._saveToDisk();
-    return sanitizeObject(dev);
+    return this._mutate(({ devices }) => {
+      const dev = devices.find((d) => d.id === deviceId);
+      if (!dev) throw new Error(`Device with id "${deviceId}" not found`);
+      dev.status = dev.status === 'ON' ? 'OFF' : 'ON';
+      return dev;
+    });
   }
 
   updateInventoryQuantity(itemId, delta) {
-    const item = this.state.inventory.find((i) => i.id === itemId);
-    if (!item) {
-      throw new Error(`Inventory item with id "${itemId}" not found`);
-    }
-    const nextQty = Math.max(0, Number(item.quantity) + Number(delta));
-    item.quantity = nextQty;
-    item.updatedAt = new Date().toISOString().slice(0, 10);
-    this._saveToDisk();
-    return sanitizeObject(item);
+    if (!Number.isFinite(delta)) throw new Error('Inventory adjustment must be a finite number');
+    return this._mutate(({ inventory }) => {
+      const item = inventory.find((i) => i.id === itemId);
+      if (!item) throw new Error(`Inventory item with id "${itemId}" not found`);
+      const nextQty = item.quantity + delta;
+      if (!Number.isFinite(nextQty)) throw new Error('Invalid resulting inventory quantity');
+      item.quantity = Math.max(0, nextQty);
+      item.updatedAt = this.calendar.format(this.now());
+      return item;
+    });
   }
 
   addTask({ title, assignee = 'Semua Warga', priority = 'Medium', dueDate }) {
@@ -371,21 +407,21 @@ export class HouseholdStore {
       title: title.trim(),
       assignee: String(assignee).trim(),
       priority: ['Low', 'Medium', 'High'].includes(priority) ? priority : 'Medium',
-      dueDate: dueDate || new Date().toISOString().slice(0, 10),
+      dueDate: dueDate || this.calendar.format(this.now()),
       completed: false
     });
-    this.state.tasks.unshift(newTask);
-    this._saveToDisk();
-    return newTask;
+    return this._mutate(({ tasks }) => {
+      tasks.unshift(newTask);
+      return newTask;
+    });
   }
 
   toggleTask(taskId) {
-    const task = this.state.tasks.find((t) => t.id === taskId);
-    if (!task) {
-      throw new Error(`Task with id "${taskId}" not found`);
-    }
-    task.completed = !task.completed;
-    this._saveToDisk();
-    return sanitizeObject(task);
+    return this._mutate(({ tasks }) => {
+      const task = tasks.find((t) => t.id === taskId);
+      if (!task) throw new Error(`Task with id "${taskId}" not found`);
+      task.completed = !task.completed;
+      return task;
+    });
   }
 }

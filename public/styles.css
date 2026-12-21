@@ -37,6 +37,25 @@ body {
   gap: 24px;
 }
 
+.request-error:not([hidden]) {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border: 1px solid var(--accent-rose);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: #fecdd3;
+  overflow-wrap: anywhere;
+}
+
 /* Topbar */
 .topbar {
   display: flex;

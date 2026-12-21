@@ -14,11 +14,57 @@ const formatIdr = (num) => {
 
 let currentDashboardData = null;
 
-async function fetchDashboard() {
-  const res = await fetch('/api/dashboard');
-  if (!res.ok) throw new Error('Gagal memuat data dashboard');
-  currentDashboardData = await res.json();
-  renderAll(currentDashboardData);
+const errorBanner = document.getElementById('requestError');
+document.getElementById('dismissError').addEventListener('click', () => {
+  errorBanner.hidden = true;
+});
+
+function showError(message) {
+  document.getElementById('errorMessage').textContent = message;
+  errorBanner.hidden = false;
+}
+
+async function apiRequest(url, body) {
+  const options = body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  };
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.error || `Permintaan gagal (HTTP ${response.status}).`);
+  }
+  return response.json();
+}
+
+async function fetchDashboard(saved = false) {
+  try {
+    currentDashboardData = await apiRequest('/api/dashboard');
+    renderAll(currentDashboardData);
+  } catch {
+    currentDashboardData = null;
+    showError(saved
+      ? 'Perubahan sudah tersimpan. Muat ulang halaman untuk melihat data terbaru.'
+      : 'Dashboard gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+  }
+}
+
+async function saveChange(control, url, body = {}, onSaved) {
+  const controls = control.elements ? Array.from(control.elements) : [control];
+  for (const field of controls) field.disabled = true;
+  errorBanner.hidden = true;
+  try {
+    await apiRequest(url, body);
+    onSaved?.();
+    await fetchDashboard(true);
+  } catch (error) {
+    showError(error instanceof TypeError || error instanceof SyntaxError
+      ? 'Status penyimpanan belum diketahui. Periksa data sebelum mengirim ulang.'
+      : error.message);
+  } finally {
+    for (const field of controls) field.disabled = false;
+  }
 }
 
 function renderAll({ summary, state }) {
@@ -64,7 +110,7 @@ function renderAll({ summary, state }) {
     const tr = document.createElement('tr');
     const isPositive = Number(trx.amount) >= 0;
     tr.innerHTML = `
-      <td>${trx.date}</td>
+      <td>${escapeHtml(trx.date)}</td>
       <td><strong>${escapeHtml(trx.title)}</strong></td>
       <td>${escapeHtml(trx.category)}</td>
       <td>${escapeHtml(trx.member)}</td>
@@ -130,7 +176,7 @@ function renderAll({ summary, state }) {
     row.innerHTML = `
       <div class="${task.completed ? 'task-done' : ''}">
         <div><strong>${escapeHtml(task.title)}</strong></div>
-        <div style="font-size:0.78rem;color:#94a3b8;">PIC: ${escapeHtml(task.assignee)} &bull; Prioritas: ${escapeHtml(task.priority)} &bull; Target: ${task.dueDate}</div>
+        <div style="font-size:0.78rem;color:#94a3b8;">PIC: ${escapeHtml(task.assignee)} &bull; Prioritas: ${escapeHtml(task.priority)} &bull; Target: ${escapeHtml(task.dueDate)}</div>
       </div>
       <button class="btn-mini" data-toggle-task="${task.id}">
         ${task.completed ? 'Selesai ✓' : 'Tandai Selesai'}
@@ -156,25 +202,21 @@ document.getElementById('transactionForm').addEventListener('submit', async (e) 
   const amount = Number(document.getElementById('trxAmount').value);
   const member = document.getElementById('trxMember').value.trim();
 
-  if (!title || !amount) return;
+  if (!title || !Number.isFinite(amount) || !amount) {
+    return showError('Isi keterangan dan nominal transaksi selain nol.');
+  }
 
-  await fetch('/api/transactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, category, amount, member })
+  await saveChange(e.currentTarget, '/api/transactions', { title, category, amount, member }, () => {
+    document.getElementById('trxTitle').value = '';
+    document.getElementById('trxAmount').value = '';
   });
-
-  document.getElementById('trxTitle').value = '';
-  document.getElementById('trxAmount').value = '';
-  await fetchDashboard();
 });
 
 document.getElementById('devicesContainer').addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-toggle-device]');
   if (!btn) return;
   const deviceId = btn.getAttribute('data-toggle-device');
-  await fetch(`/api/devices/${encodeURIComponent(deviceId)}/toggle`, { method: 'POST' });
-  await fetchDashboard();
+  await saveChange(btn, `/api/devices/${encodeURIComponent(deviceId)}/toggle`);
 });
 
 document.getElementById('inventoryContainer').addEventListener('click', async (e) => {
@@ -182,12 +224,7 @@ document.getElementById('inventoryContainer').addEventListener('click', async (e
   if (!btn) return;
   const itemId = btn.getAttribute('data-inv-id');
   const delta = Number(btn.getAttribute('data-inv-delta'));
-  await fetch(`/api/inventory/${encodeURIComponent(itemId)}/adjust`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ delta })
-  });
-  await fetchDashboard();
+  await saveChange(btn, `/api/inventory/${encodeURIComponent(itemId)}/adjust`, { delta });
 });
 
 document.getElementById('taskForm').addEventListener('submit', async (e) => {
@@ -195,34 +232,31 @@ document.getElementById('taskForm').addEventListener('submit', async (e) => {
   const title = document.getElementById('taskTitle').value.trim();
   const assignee = document.getElementById('taskAssignee').value.trim();
   const priority = document.getElementById('taskPriority').value;
-  if (!title) return;
+  if (!title) return showError('Isi judul agenda.');
 
-  await fetch('/api/tasks', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, assignee, priority })
+  await saveChange(e.currentTarget, '/api/tasks', { title, assignee, priority }, () => {
+    document.getElementById('taskTitle').value = '';
   });
-  document.getElementById('taskTitle').value = '';
-  await fetchDashboard();
 });
 
 document.getElementById('tasksContainer').addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-toggle-task]');
   if (!btn) return;
   const taskId = btn.getAttribute('data-toggle-task');
-  await fetch(`/api/tasks/${encodeURIComponent(taskId)}/toggle`, { method: 'POST' });
-  await fetchDashboard();
+  await saveChange(btn, `/api/tasks/${encodeURIComponent(taskId)}/toggle`);
 });
 
 document.getElementById('runPrivacyScanBtn').addEventListener('click', async () => {
   const text = document.getElementById('privacyTestInput').value;
   const statusEl = document.getElementById('privacyScanResult');
-  const res = await fetch('/api/privacy/audit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text })
-  });
-  const data = await res.json();
+  statusEl.textContent = '';
+  errorBanner.hidden = true;
+  let data;
+  try {
+    data = await apiRequest('/api/privacy/audit', { text });
+  } catch {
+    return showError('Pemeriksaan privasi gagal. Periksa koneksi lalu coba lagi.');
+  }
   if (data.clean) {
     statusEl.textContent = '✓ Aman! Tidak ditemukan path device lokal atau kredensial rahasia.';
     statusEl.style.color = '#34d399';
@@ -234,7 +268,7 @@ document.getElementById('runPrivacyScanBtn').addEventListener('click', async () 
 });
 
 document.getElementById('exportSanitizedBtn').addEventListener('click', () => {
-  if (!currentDashboardData) return;
+  if (!currentDashboardData) return showError('Muat ulang dashboard sebelum mengekspor data.');
   const blob = new Blob([JSON.stringify(currentDashboardData.state, null, 2)], {
     type: 'application/json'
   });
